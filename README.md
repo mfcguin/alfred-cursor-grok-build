@@ -24,6 +24,8 @@ The workflow uses the editor's bundled CLI. It looks in `/Applications` and `~/A
 | `curp` | Open the folder shown in the front Finder window. |
 | `curp ~/Projects/My App` | Open a specific path. Relative paths start in your home folder. |
 
+**Search recent items.** Type `curr api client` to find entries containing both words in the displayed path, in any order. Search ignores case and the hidden home directory prefix. Exact names come first, followed by name prefixes, other name matches and parent folder matches. Clear the query to restore recent order.
+
 | Shortcut | Action |
 | --- | --- |
 | **↩ Return** | Open in the classic IDE. |

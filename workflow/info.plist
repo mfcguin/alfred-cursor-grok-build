@@ -196,7 +196,7 @@
 			<key>config</key>
 			<dict>
 				<key>alfredfiltersresults</key>
-				<true/>
+				<false/>
 				<key>alfredfiltersresultsmatchmode</key>
 				<integer>2</integer>
 				<key>argumenttreatemptyqueryasnil</key>
@@ -220,7 +220,7 @@
 				<key>runningsubtext</key>
 				<string>Reading recent projects…</string>
 				<key>script</key>
-				<string>exec /usr/bin/python3 -I -B launcher.py recent</string>
+				<string>exec /usr/bin/python3 -I -B launcher.py recent "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -579,7 +579,7 @@
 Open local projects in the classic IDE by default. Hold Option for the Agent Window.
 
 - `cur` opens a new window. This keyword takes no argument.
-- `curr [query]` searches recent local projects, workspaces and files.
+- `curr [query]` filters recent local projects, workspaces and files by name or displayed path. Separate terms with spaces to match all of them.
 - `curf query` searches files and folders using Alfred.
 - `curp [path]` opens a path or the front Finder folder. Relative paths start at your home folder. Finder access may require Automation permission.
 
@@ -834,7 +834,7 @@ Requires the editor's built-in --classic and --glass options and /usr/bin/python
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.0.0</string>
+	<string>1.0.1</string>
 	<key>webaddress</key>
 	<string>https://github.com/mfcguin/alfred-cursor-grok-build</string>
 </dict>

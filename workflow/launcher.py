@@ -6,6 +6,7 @@ import shlex
 import sqlite3
 import subprocess
 import sys
+from unicodedata import normalize
 from urllib.parse import unquote, urlsplit
 
 HOME = Path.home()
@@ -81,8 +82,25 @@ def entries(directory):
         return []
 
 
-def recent():
+def search_text(value):
+    return normalize("NFC", value).casefold()
+
+
+def name_rank(item, query, terms):
+    name = search_text(item["title"])
+    if name == query:
+        return 0
+    if name.startswith(query):
+        return 1
+    if all(term in name for term in terms):
+        return 2
+    return 3
+
+
+def recent(query=""):
     name, _ = editor()
+    query = search_text(query.strip())
+    terms = query.split()
     # Rebranded Grok Build versions use Cursor's global storage.
     stores = ["Cursor"] if name == "Cursor" else ["Grok Build", "Cursor"]
     seen = set()
@@ -104,13 +122,20 @@ def recent():
                 continue
             seen.add(path)
             title = path.name or "/"
-            label = str(path)
-            if HOME in path.parents:
-                label = "~/" + str(path.relative_to(HOME))
+            # Searching the absolute home prefix would match "user" in /Users/.
+            label = str(Path("~") / path.relative_to(HOME)) if path.is_relative_to(HOME) else str(path)
+            if terms:
+                searchable = search_text(label)
+                if not all(term in searchable for term in terms):
+                    continue
             items.append({"title": title, "subtitle": f"{kind}  ·  {label}", "arg": str(path),
-                          "match": title + " " + label.replace("/", " ") + " " + str(path),
                           "icon": {"type": "fileicon", "path": str(path)},
                           "quicklookurl": str(path)})
+    if terms:
+        if not items:
+            return [{"title": "No matching recent projects or files", "valid": False,
+                     "subtitle": "Try another name or path, or clear the search."}]
+        items.sort(key=lambda item: name_rank(item, query, terms))
     return items or [{"title": "No recent local projects or files", "valid": False,
                       "subtitle": "Use the file search or open a folder from Finder."}]
 
@@ -161,7 +186,8 @@ def main(args):
     listing = args[0] == "recent"
     try:
         if listing:
-            print(json.dumps({"items": recent()}, ensure_ascii=False))
+            query = args[1] if len(args) > 1 else ""
+            print(json.dumps({"items": recent(query)}, ensure_ascii=False))
         else:
             perform(args[0], args[1], args[2] if len(args) > 2 else "")
     except (LauncherError, OSError, subprocess.CalledProcessError, ValueError) as exc:

@@ -85,6 +85,27 @@ class WorkflowTests(unittest.TestCase):
             con.close()
         self.assertEqual([i["arg"] for i in launcher.recent()], expected[1:])
 
+    def test_recent_search(self):
+        home = self.home / "Users" / "example"
+        names = ["unrelated", "user_portal", "enduser", "user", "user-tools/app"]
+        paths = [home / "示例" / name for name in names]
+        for path in paths:
+            path.mkdir(parents=True)
+        history = [{"folderUri": path.as_uri()} for path in paths]
+
+        def titles(query):
+            return [item["title"] for item in launcher.recent(query) if "arg" in item]
+
+        with patch.object(launcher, "HOME", home), patch.object(launcher, "entries", return_value=history):
+            self.assertEqual(titles("  "), [p.name for p in paths])
+            self.assertEqual(titles("UsEr"), ["user", "user_portal", "enduser", "app"])
+            self.assertEqual(titles("portal   示例"), ["user_portal"])
+            self.assertEqual(titles("示例/user-t"), ["app"])
+            self.assertEqual(titles("example"), [])
+            self.assertFalse(launcher.recent("absent")[0]["valid"])
+            self.assertEqual(launcher.recent("user")[0]["arg"], str(paths[3]))
+        self.run_command.assert_not_called()
+
     def test_finder_and_paths(self):
         self.run_command.return_value.returncode = 0
         self.run_command.return_value.stdout = str(self.folder) + "/\n"
@@ -111,6 +132,10 @@ class WorkflowTests(unittest.TestCase):
         config = {entry["variable"]: entry["config"]["default"]
                   for entry in plist["userconfigurationconfig"]}
         objects = {o["uid"]: o["config"] for o in plist["objects"]}
+        recent = next(c for c in objects.values() if c.get("keyword") == "{var:recent_keyword}")
+        self.assertFalse(recent["alfredfiltersresults"])
+        self.assertEqual(recent["scriptargtype"], 1)
+        self.assertTrue(recent["script"].endswith('launcher.py recent "$1"'))
         inputs = {config[objects[key]["keyword"][5:-1]]: links
                   for key, links in plist["connections"].items()}
         self.assertEqual(set(inputs), {"cur", "curr", "curf", "curp"})
